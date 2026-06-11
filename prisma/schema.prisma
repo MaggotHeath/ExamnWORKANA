@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENT
+  FREELANCER
+}
+
+enum ProjectStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id            String       @id @default(cuid())
+  name          String?
+  email         String       @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          Role         @default(FREELANCER)
+  bio           String?
+  skills        String[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  accounts      Account[]
+  projects      Project[]    @relation("ClientProjects")
+  proposals     Proposal[]
+  reviewsGiven  Review[]     @relation("ReviewsGiven")
+  reviewsReceived Review[]   @relation("ReviewsReceived")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  projects Project[]
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  budget      Float
+  status      ProjectStatus @default(OPEN)
+  clientId    String
+  categoryId  String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  client    User       @relation("ClientProjects", fields: [clientId], references: [id])
+  category  Category   @relation(fields: [categoryId], references: [id])
+  proposals Proposal[]
+}
+
+model Proposal {
+  id          String         @id @default(cuid())
+  description String
+  price       Float
+  deliveryDays Int
+  status      ProposalStatus @default(PENDING)
+  freelancerId String
+  projectId   String
+  createdAt   DateTime       @default(now())
+
+  freelancer User    @relation(fields: [freelancerId], references: [id])
+  project    Project @relation(fields: [projectId], references: [id])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  rating     Int
+  comment    String?
+  giverId    String
+  receiverId String
+  createdAt  DateTime @default(now())
+
+  giver    User @relation("ReviewsGiven", fields: [giverId], references: [id])
+  receiver User @relation("ReviewsReceived", fields: [receiverId], references: [id])
+}
